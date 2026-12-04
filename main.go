@@ -138,12 +138,31 @@ func main() {
 
 	switch callbackData.Action {
 	case "partial_block":
-		command, err := flowSpecRuleToFirewallCommand(flowSpecRule, uuid, conf.ChainName)
-		fmt.Println(err)
-		fmt.Println(command)
+		command, err := flowSpecRuleToFirewallCommandAdd(flowSpecRule, uuid, conf.ChainName)
+		if err != nil {
+			fastLogger.Fatalf("Cannot generate Firewall command: %v\n", err)
+		}
+		fastLogger.Printf("Executing SSH command: %s", command)
+		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
+			conf.SSHPassword, string(sshKeyData), command)
+		if err != nil {
+			fastLogger.Fatalf("Error executing SSH command: %v", err)
+		}
+		fastLogger.Printf("SSH command output: %s", output)
 	case "partial_unblock":
 		// /ip/firewall/raw/print count-only  where  chain=fastnetmon  and  comment="c9493972-0ec6-411c-86df-1dbaa6df331f"
 		// check count, run delete and check count? it don't have much output
+		command, err := flowSpecRuleToFirewallCommandRemove(flowSpecRule, uuid, conf.ChainName)
+		if err != nil {
+			fastLogger.Fatalf("Cannot generate Firewall command: %v\n", err)
+		}
+		fastLogger.Printf("Executing SSH command: %s", command)
+		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
+			conf.SSHPassword, string(sshKeyData), command)
+		if err != nil {
+			fastLogger.Fatalf("Error executing SSH command: %v", err)
+		}
+		fastLogger.Printf("SSH command output: %s", output)
 
 	default:
 		fastLogger.Fatalf("Unknown action: %s", callbackData.Action)
@@ -213,7 +232,7 @@ func executeSSHCommand(host string, port uint, user string, password string, key
 	return string(output), nil
 }
 
-func flowSpecRuleToFirewallCommand(rule fastnetmon.FlowSpecRule, uuid, chainName string) (firewallCommand string, err error) {
+func flowSpecRuleToFirewallCommandAdd(rule fastnetmon.FlowSpecRule, uuid, chainName string) (firewallCommand string, err error) {
 	ipProto := "ip"
 	ipv6 := false
 	if strings.Contains(rule.SourcePrefix, ":") || strings.Contains(rule.DestinationPrefix, ":") {
@@ -296,4 +315,15 @@ func validatePrefixIPVersion(prefix string, ipv6 bool, prefixType string) error 
 	}
 
 	return nil
+}
+
+func flowSpecRuleToFirewallCommandRemove(rule fastnetmon.FlowSpecRule, uuid, chainName string) (firewallCommand string, err error) {
+	ipProto := "ip"
+	if strings.Contains(rule.SourcePrefix, ":") || strings.Contains(rule.DestinationPrefix, ":") {
+		ipProto = "ipv6"
+	}
+
+	firewallCommand = fmt.Sprintf("/%s/firewall/raw/remove [find where chain=%s and comment=%s]",
+		ipProto, chainName, uuid)
+	return
 }

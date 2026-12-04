@@ -50,7 +50,7 @@ func main() {
 
 	configuationFilePath := os.Getenv("MIKROTIK_FLOW_SPEC_ACL_CONFIG")
 	if configuationFilePath == "" {
-		configuationFilePath = "/etc/mikrotik_flow_spec_acl.json"
+		configuationFilePath = "/etc/fastnetmon_mikrotik_flow_spec_acl.json"
 	}
 
 	conf, err := LoadConfig(configuationFilePath)

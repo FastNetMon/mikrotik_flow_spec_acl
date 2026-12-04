@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"io"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -83,13 +84,27 @@ func main() {
 
 	if *connectionCheckFalg {
 		fastLogger.Printf("Connection check for host: %s", conf.SSHHost)
+		fastLogger.Println("Check IPv4 chain")
 		testCommand := fmt.Sprintf("/ip firewall raw print  count-only  where chain=prerouting and jump-target=%s and !disabled",
 			conf.ChainName)
 		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort,
 			conf.SSHUser, conf.SSHPassword, string(sshKeyData), testCommand)
+		if err != nil {
+			fastLogger.Fatalf("Error executing SSH command: %v", err)
+		}
 
-		// ` :put ("Identity: " . [/system identity get name]); :put ("Platform: " . [/system resource get platform]); :put ("Board: " . [/system resource get board-name]); :put ("Version: " . [/system resource get version])`
+		output = strings.TrimSpace(output)
+		fastLogger.Printf("SSH command output: %s", output)
 
+		if output != "1" {
+			fmt.Fprintf(os.Stderr, "Wrong output %s, look like we don't have chain %s", output, conf.ChainName)
+		}
+
+		fastLogger.Println("Check IPv6 chain")
+		testCommand = fmt.Sprintf("/ipv6 firewall raw print  count-only  where chain=prerouting and jump-target=%s and !disabled",
+			conf.ChainName)
+		output, err = executeSSHCommand(conf.SSHHost, conf.SSHPort,
+			conf.SSHUser, conf.SSHPassword, string(sshKeyData), testCommand)
 		if err != nil {
 			fastLogger.Fatalf("Error executing SSH command: %v", err)
 		}
@@ -151,7 +166,6 @@ func main() {
 		fastLogger.Printf("SSH command output: %s", output)
 	case "partial_unblock":
 		// /ip/firewall/raw/print count-only  where  chain=fastnetmon  and  comment="c9493972-0ec6-411c-86df-1dbaa6df331f"
-		// check count, run delete and check count? it don't have much output
 		command, err := flowSpecRuleToFirewallCommandRemove(flowSpecRule, uuid, conf.ChainName)
 		if err != nil {
 			fastLogger.Fatalf("Cannot generate Firewall command: %v\n", err)
@@ -287,6 +301,7 @@ func flowSpecRuleToFirewallCommandAdd(rule fastnetmon.FlowSpecRule, uuid, chainN
 
 func JoinUint(ports []uint) (result string) {
 	var p []string
+	slices.Sort(ports)
 	for _, port := range ports {
 		p = append(p, strconv.FormatUint(uint64(port), 10))
 	}

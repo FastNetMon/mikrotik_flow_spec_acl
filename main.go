@@ -288,7 +288,7 @@ func flowSpecRuleToFirewallCommandAdd(rule fastnetmon.FlowSpecRule, uuid, chainN
 		err = fmt.Errorf("unsupported action type '%s', we support only discard", rule.ActionType)
 		return
 	}
-	command := fmt.Sprintf("/%s firewall raw add chain=%s action=drop ", ipProto, chainName)
+	command := fmt.Sprintf("/%s firewall raw add chain=%s action=drop", ipProto, chainName)
 	// We need uuid - without it we cannot unblock it
 	command += " comment=" + uuid
 
@@ -323,6 +323,7 @@ func flowSpecRuleToFirewallCommandAdd(rule fastnetmon.FlowSpecRule, uuid, chainN
 
 func JoinUint(ports []uint) (result string) {
 	var p []string
+	ports = slices.Clone(ports)
 	slices.Sort(ports)
 	for _, port := range ports {
 		p = append(p, strconv.FormatUint(uint64(port), 10))

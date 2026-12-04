@@ -20,4 +20,6 @@ build build_arm:
 
 test:
 	CGO_ENABLED=0 GOOS=${OS} GOARCH=${ARCH} \
+	go vet -v
+	CGO_ENABLED=0 GOOS=${OS} GOARCH=${ARCH} \
 	go test -v

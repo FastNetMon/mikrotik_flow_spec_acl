@@ -40,7 +40,8 @@ var (
 
 func main() {
 	versionFlag := flag.Bool("version", false, "show version")
-	connectionCheckFalg := flag.Bool("check", false, "check connection")
+	connectionCheckFlag := flag.Bool("check", false, "check connection")
+	cleanRecordsFlag := flag.Bool("clean-rules", false, "clean added rules")
 	flag.Parse()
 	if *versionFlag {
 		fmt.Printf("Version: %s commit: %s build_date: %s", version, commit, buildDate)
@@ -82,7 +83,7 @@ func main() {
 		}
 	}
 
-	if *connectionCheckFalg {
+	if *connectionCheckFlag {
 		fastLogger.Printf("Connection check for host: %s", conf.SSHHost)
 		fastLogger.Println("Check IPv4 chain")
 		testCommand := fmt.Sprintf("/ip firewall raw print  count-only  where chain=prerouting and jump-target=%s and !disabled",
@@ -116,6 +117,27 @@ func main() {
 			fmt.Fprintf(os.Stderr, "Wrong output %s, look like we don't have chain %s", output, conf.ChainName)
 		}
 
+		os.Exit(0)
+	}
+
+	if *cleanRecordsFlag {
+		command := fmt.Sprintf("/ip firewall raw remove [find where chain=%s]", conf.ChainName)
+		fastLogger.Printf("Executing on %s SSH command: %s", conf.SSHHost, command)
+		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
+			conf.SSHPassword, string(sshKeyData), command)
+		if err != nil {
+			fastLogger.Printf("Error executing SSH command: %v", err)
+		}
+		fastLogger.Printf("SSH command output: %s", output)
+
+		command = fmt.Sprintf("/ipv6 firewall raw remove [find where chain=%s]", conf.ChainName)
+		fastLogger.Printf("Executing on %s SSH command: %s", conf.SSHHost, command)
+		output, err = executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
+			conf.SSHPassword, string(sshKeyData), command)
+		if err != nil {
+			fastLogger.Printf("Error executing SSH command: %v", err)
+		}
+		fastLogger.Printf("SSH command output: %s", output)
 		os.Exit(0)
 	}
 
@@ -157,7 +179,7 @@ func main() {
 		if err != nil {
 			fastLogger.Fatalf("Cannot generate Firewall command: %v\n", err)
 		}
-		fastLogger.Printf("Executing SSH command: %s", command)
+		fastLogger.Printf("Executing on %s SSH command: %s", conf.SSHHost, command)
 		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
 			conf.SSHPassword, string(sshKeyData), command)
 		if err != nil {
@@ -170,7 +192,7 @@ func main() {
 		if err != nil {
 			fastLogger.Fatalf("Cannot generate Firewall command: %v\n", err)
 		}
-		fastLogger.Printf("Executing SSH command: %s", command)
+		fastLogger.Printf("Executing on %s SSH command: %s", conf.SSHHost, command)
 		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort, conf.SSHUser,
 			conf.SSHPassword, string(sshKeyData), command)
 		if err != nil {

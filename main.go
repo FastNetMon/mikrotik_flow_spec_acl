@@ -83,7 +83,7 @@ func main() {
 
 	if *connectionCheckFalg {
 		fastLogger.Printf("Connection check for host: %s", conf.SSHHost)
-		testCommand := fmt.Sprintf(" /ip/firewall/raw/print  count-only  where chain=prerouting and jump-target=%s and !disabled",
+		testCommand := fmt.Sprintf("/ip firewall raw print  count-only  where chain=prerouting and jump-target=%s and !disabled",
 			conf.ChainName)
 		output, err := executeSSHCommand(conf.SSHHost, conf.SSHPort,
 			conf.SSHUser, conf.SSHPassword, string(sshKeyData), testCommand)
@@ -252,7 +252,7 @@ func flowSpecRuleToFirewallCommandAdd(rule fastnetmon.FlowSpecRule, uuid, chainN
 		err = fmt.Errorf("unsupported action type '%s', we support only discard", rule.ActionType)
 		return
 	}
-	command := fmt.Sprintf("/%s/firewall/raw/add chain=%s action=drop ", ipProto, chainName)
+	command := fmt.Sprintf("/%s firewall raw add chain=%s action=drop ", ipProto, chainName)
 	// We need uuid - without it we cannot unblock it
 	command += " comment=" + uuid
 
@@ -323,7 +323,7 @@ func flowSpecRuleToFirewallCommandRemove(rule fastnetmon.FlowSpecRule, uuid, cha
 		ipProto = "ipv6"
 	}
 
-	firewallCommand = fmt.Sprintf("/%s/firewall/raw/remove [find where chain=%s and comment=%s]",
+	firewallCommand = fmt.Sprintf("/%s firewall raw remove [find where chain=%s and comment=%s]",
 		ipProto, chainName, uuid)
 	return
 }
